@@ -1,0 +1,943 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Controle de Despesas - Viagem v5</title>
+    <style>
+        :root {
+            --primary: #2b5797;
+            --primary-light: #e8f4fd;
+            --success: #1e7e34;
+            --success-light: #e8f5e9;
+            --warning: #e0a800;
+            --warning-light: #fff3cd;
+            --danger: #bd2130;
+            --danger-light: #f8d7da;
+            --background: #f1f3f5;
+            --card-bg: #ffffff;
+            --text-main: #212529;
+            --text-muted: #6c757d;
+            --border-color: #dee2e6;
+            --radius: 12px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--background);
+            color: var(--text-main);
+            padding: 0;
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+        }
+
+        /* Container otimizado para preencher a tela do celular perfeitamente */
+        .container {
+            width: 100%;
+            max-width: 600px;
+            min-height: 100vh;
+            background: var(--card-bg);
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            box-shadow: 0 0 20px rgba(0,0,0,0.05);
+        }
+
+        /* Aba de navegação estilo "App" (Fixa no topo para facilitar o polegar) */
+        .nav-tabs {
+            display: flex;
+            background: #ffffff;
+            border-bottom: 2px solid var(--border-color);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .tab-btn {
+            flex: 1;
+            padding: 16px 4px;
+            text-align: center;
+            background: none;
+            border: none;
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--text-muted);
+            cursor: pointer;
+            transition: all 0.2s ease;
+            outline: none;
+        }
+
+        .tab-btn.active {
+            color: var(--primary);
+            border-bottom: 4px solid var(--primary);
+            background: var(--primary-light);
+        }
+
+        /* Áreas de Conteúdo com scroll natural e espaçamento confortável */
+        .content-section {
+            padding: 16px;
+            display: none;
+            flex: 1;
+        }
+
+        .content-section.active {
+            display: block;
+        }
+
+        h2 {
+            margin-bottom: 16px;
+            font-size: 20px;
+            color: var(--primary);
+            text-align: center;
+            font-weight: 700;
+        }
+
+        /* Formulários Mobile-Friendly: Toques amplos e sem zoom automático no iOS */
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 6px;
+            font-weight: 600;
+            font-size: 14px;
+            color: #333;
+        }
+
+        /* Elementos com tamanho mínimo de 44px de altura para cliques precisos no touch */
+        input, select, textarea {
+            width: 100%;
+            height: 48px;
+            padding: 0 14px;
+            border: 1px solid #ced4da;
+            border-radius: var(--radius);
+            font-size: 16px; /* Evita zoom automático chato no iPhone */
+            background: #fff;
+            color: var(--text-main);
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        input:focus, select:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(43, 87, 151, 0.15);
+        }
+
+        /* Estilização limpa para o select nativo no celular */
+        select {
+            background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 10 10'><path d='M0 3l5 5 5-5z' fill='%23666'/></svg>");
+            background-repeat: no-repeat;
+            background-position: right 14px center;
+            background-size: 12px;
+            -webkit-appearance: none;
+            appearance: none;
+            padding-right: 35px;
+        }
+
+        .preview-box {
+            background-color: var(--warning-light);
+            color: #856404;
+            padding: 12px;
+            border-radius: var(--radius);
+            margin-bottom: 16px;
+            font-size: 14px;
+            font-weight: 600;
+            text-align: center;
+            border: 1px solid #ffeeba;
+            display: none;
+        }
+
+        /* Botão Grande de Ação Principal */
+        .btn-submit {
+            width: 100%;
+            height: 52px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: var(--radius);
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 4px 6px rgba(43, 87, 151, 0.2);
+        }
+
+        .btn-submit:active {
+            background: #1e3d6b;
+            transform: scale(0.98);
+        }
+
+        /* Painel Resumido Fixo na Home (Estilo Dashboard Mobile) */
+        .resumo-casais-container {
+            margin-top: 24px;
+            background: #f8f9fa;
+            padding: 16px;
+            border-radius: var(--radius);
+            border: 1px solid var(--border-color);
+        }
+
+        .resumo-title {
+            font-size: 15px;
+            font-weight: bold;
+            color: #495057;
+            margin-bottom: 12px;
+            text-align: center;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .casal-card-resumo {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px;
+            background: #ffffff;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            border: 1px solid #e9ecef;
+        }
+
+        .casal-card-resumo:last-child {
+            margin-bottom: 0;
+        }
+
+        .casal-nome {
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        .saldo-positivo { color: var(--success); font-weight: bold; font-size: 14px; }
+        .saldo-negativo { color: var(--danger); font-weight: bold; font-size: 14px; }
+        .saldo-neutro { color: var(--text-muted); font-size: 14px; }
+
+        /* Filtros Otimizados para Dedos */
+        .filter-section {
+            background: #f8f9fa;
+            padding: 14px;
+            border-radius: var(--radius);
+            margin-bottom: 16px;
+            border: 1px solid #e9ecef;
+        }
+
+        .total-box {
+            background: var(--primary-light);
+            color: #0d3c61;
+            padding: 14px;
+            border-radius: var(--radius);
+            font-weight: bold;
+            text-align: center;
+            margin-bottom: 16px;
+            font-size: 16px;
+            border: 1px solid #d4ebfc;
+        }
+
+        /* Cartões de Despesa Ampliados para Mobile */
+        .card-despesa {
+            background: #ffffff;
+            border: 1px solid var(--border-color);
+            border-left: 6px solid var(--primary);
+            padding: 16px;
+            border-radius: var(--radius);
+            margin-bottom: 16px;
+            position: relative;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-bottom: 8px;
+            padding-right: 60px;
+        }
+
+        .card-title {
+            font-size: 17px;
+            font-weight: bold;
+            color: #111;
+            margin-bottom: 6px;
+        }
+
+        .card-meta {
+            font-size: 13px;
+            color: #495057;
+            margin-bottom: 10px;
+        }
+
+        .card-division {
+            background: var(--warning-light);
+            color: #856404;
+            padding: 10px 12px;
+            border-radius: 8px;
+            font-size: 14px;
+            margin-top: 8px;
+            font-weight: 600;
+        }
+
+        /* Blocos de Ações Grandes e fáceis de clicar */
+        .actions-block {
+            margin-top: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .btn-action-couple {
+            width: 100%;
+            height: 44px;
+            background: var(--success);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 4px rgba(30, 126, 52, 0.2);
+        }
+
+        .btn-action-couple:active {
+            background: #145523;
+        }
+
+        /* Botão de Excluir posicionado estrategicamente com área de clique boa */
+        .btn-delete {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            background: var(--danger-light);
+            border: none;
+            color: var(--danger);
+            font-size: 12px;
+            padding: 6px 10px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .badge-pago {
+            background: var(--success-light);
+            color: #2e7d32;
+            padding: 4px 8px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: bold;
+            display: inline-block;
+            margin-top: 6px;
+            border: 1px solid #c8e6c9;
+        }
+
+        /* Caixa de Relatório WhatsApp */
+        .report-box {
+            background: #212529;
+            color: #00ff66;
+            padding: 14px;
+            border-radius: var(--radius);
+            font-family: monospace;
+            font-size: 13px;
+            white-space: pre-wrap;
+            margin-top: 12px;
+            max-height: 300px;
+            overflow-y: auto;
+            border: 1px solid #343a40;
+        }
+
+        .btn-report {
+            background: #6c757d;
+            color: white;
+            height: 48px;
+            border: none;
+            border-radius: var(--radius);
+            font-weight: bold;
+            font-size: 15px;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 12px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        .btn-report:active {
+            background: #495057;
+        }
+
+        .empty-state {
+            text-align: center;
+            color: var(--text-muted);
+            padding: 40px 16px;
+            font-style: italic;
+            font-size: 15px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <!-- Abas Principais Mobile -->
+        <div class="nav-tabs">
+            <button id="tab-novo" class="tab-btn active" onclick="mudarAba('novo')">Nova Conta</button>
+            <button id="tab-abertos" class="tab-btn" onclick="mudarAba('abertos')">Abertos</button>
+            <button id="tab-feitos" class="tab-btn" onclick="mudarAba('feitos')">Feitos</button>
+        </div>
+
+        <!-- ABA 1: Registrar Nova Despesa -->
+        <div id="section-novo" class="content-section active">
+            <h2>Registrar Despesa</h2>
+            
+            <div class="form-group">
+                <label for="data">Data do Gasto:</label>
+                <input type="date" id="data" required>
+            </div>
+
+            <div class="form-group">
+                <label for="descricao">Descrição / Local:</label>
+                <input type="text" id="descricao" placeholder="Ex: Posto Ipiranga, Quiosque, Jantar" required>
+            </div>
+
+            <div class="form-group">
+                <label for="valor">Valor Total Pago (R$):</label>
+                <input type="number" id="valor" step="0.01" placeholder="0,00" oninput="calcularPreview()" required>
+            </div>
+
+            <div class="form-group">
+                <label for="pagador">Quem Pagou?:</label>
+                <input type="text" id="pagador" placeholder="Ex: Thomas, Natanael, Kayo" required>
+            </div>
+
+            <div class="form-group">
+                <label for="divisao">Forma de Divisão:</label>
+                <select id="divisao" onchange="ajustarCamposDivisao()">
+                    <option value="casal">Por Casal</option>
+                    <option value="individual">Por Pessoa (Individual)</option>
+                </select>
+            </div>
+
+            <div class="form-group" id="grupo-quantidade">
+                <label id="label-quantidade" for="quantidade">Dividir em quantos Casais?:</label>
+                <input type="number" id="quantidade" value="3" min="1" oninput="calcularPreview()">
+            </div>
+
+            <div class="form-group" id="grupo-quem-deve" style="display: none;">
+                <label for="quem_deve">Quem deve esta conta? (Nome):</label>
+                <input type="text" id="quem_deve" placeholder="Ex: Aline, Dina, Danielly" oninput="calcularPreview()">
+            </div>
+
+            <div id="preview-calculo" class="preview-box"></div>
+
+            <button class="btn-submit" onclick="salvarDespesa()">Salvar Registro</button>
+
+            <!-- Painel de Resumo Consolidado Otimizado para Mobile -->
+            <div class="resumo-casais-container">
+                <div class="resumo-title">Saldos de Balanço (Resumo)</div>
+                <div id="resumo-fixo-corpo">
+                    <!-- Atualizado dinamicamente via JS -->
+                </div>
+            </div>
+        </div>
+
+        <!-- ABA 2: Pagamentos Abertos (Pendências por Casal) -->
+        <div id="section-abertos" class="content-section">
+            <h2>Contas em Aberto</h2>
+            
+            <div class="filter-section">
+                <label for="filtro-casal-aberto">Filtrar Pendências por Casal:</label>
+                <select id="filtro-casal-aberto" onchange="renderizarAbertos()">
+                    <option value="todos">Todos os Casais</option>
+                    <option value="Thômas/Aline">Casal Thômas/Aline</option>
+                    <option value="Natanael/Dina">Casal Natanael/Dina</option>
+                    <option value="Kayo/Danielly">Casal Kayo/Danielly</option>
+                </select>
+            </div>
+
+            <div id="total-aberto-box" class="total-box">Total Pendente: R$ 0,00</div>
+            <div id="lista-abertos-container"></div>
+        </div>
+
+        <!-- ABA 3: Pagamentos Feitos (Histórico e Relatório WhatsApp) -->
+        <div id="section-feitos" class="content-section">
+            <h2>Histórico de Pagamentos</h2>
+            
+            <div class="filter-section">
+                <div class="form-group">
+                    <label for="filtro-data-feito">Filtrar por Data do Gasto:</label>
+                    <input type="date" id="filtro-data-feito" onchange="renderizarFeitos()">
+                </div>
+                <div class="form-group">
+                    <label for="filtro-pagador-feito">Filtrar por Pagador Original:</label>
+                    <input type="text" id="filtro-pagador-feito" placeholder="Nome do pagador..." oninput="renderizarFeitos()">
+                </div>
+                <div class="form-group">
+                    <label for="filtro-casal-feito">Quem realizou a baixa:</label>
+                    <select id="filtro-casal-feito" onchange="renderizarFeitos()">
+                        <option value="todos">Todos</option>
+                        <option value="Thômas/Aline">Thômas/Aline</option>
+                        <option value="Natanael/Dina">Natanael/Dina</option>
+                        <option value="Kayo/Danielly">Kayo/Danielly</option>
+                    </select>
+                </div>
+            </div>
+
+            <div id="lista-feitos-container"></div>
+
+            <button class="btn-report" onclick="gerarResumoDia()">Gerar Resumo para WhatsApp</button>
+            <div id="report-output" class="report-box" style="display: none;"></div>
+        </div>
+    </div>
+
+    <script>
+        // Configurações e datas iniciais padrões
+        document.getElementById('data').valueAsDate = new Date();
+        document.getElementById('filtro-data-feito').valueAsDate = new Date();
+
+        // Armazenamento local persistente v5
+        let despesas = JSON.parse(localStorage.getItem('viagem_despesas_v5')) || [];
+
+        const casaisOficiais = ["Thômas/Aline", "Natanael/Dina", "Kayo/Danielly"];
+
+        function obterCasal(nome) {
+            if (!nome) return "Outros";
+            let n = nome.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+            if (n.includes("thomas") || n.includes("aline")) return "Thômas/Aline";
+            if (n.includes("natanael") || n.includes("dina")) return "Natanael/Dina";
+            if (n.includes("kayo") || n.includes("danielly") || n.includes("danieli") || n.includes("danielle")) return "Kayo/Danielly";
+            return "Outros";
+        }
+
+        function mudarAba(aba) {
+            document.getElementById('section-novo').classList.toggle('active', aba === 'novo');
+            document.getElementById('section-abertos').classList.toggle('active', aba === 'abertos');
+            document.getElementById('section-feitos').classList.toggle('active', aba === 'feitos');
+            
+            document.getElementById('tab-novo').classList.toggle('active', aba === 'novo');
+            document.getElementById('tab-abertos').classList.toggle('active', aba === 'abertos');
+            document.getElementById('tab-feitos').classList.toggle('active', aba === 'feitos');
+
+            if (aba === 'novo') renderizarResumoFixo();
+            if (aba === 'abertos') renderizarAbertos();
+            if (aba === 'feitos') renderizarFeitos();
+            
+            // Rola automaticamente para o topo ao trocar de aba para melhorar navegação mobile
+            window.scrollTo({top: 0, behavior: 'smooth'});
+        }
+
+        function ajustarCamposDivisao() {
+            const tipo = document.getElementById('divisao').value;
+            document.getElementById('grupo-quantidade').style.display = tipo === 'casal' ? 'block' : 'none';
+            document.getElementById('grupo-quem-deve').style.display = tipo === 'individual' ? 'block' : 'none';
+            calcularPreview();
+        }
+
+        function calcularPreview() {
+            const valor = parseFloat(document.getElementById('valor').value);
+            const tipo = document.getElementById('divisao').value;
+            const previewBox = document.getElementById('preview-calculo');
+
+            if (!isNaN(valor) && valor > 0) {
+                if (tipo === 'casal') {
+                    const qtd = parseInt(document.getElementById('quantidade').value) || 1;
+                    const cota = valor / qtd;
+                    previewBox.style.display = 'block';
+                    previewBox.innerHTML = `Cota por Casal: <strong>R$ ${cota.toFixed(2).replace('.', ',')}</strong>`;
+                } else {
+                    const deve = document.getElementById('quem_deve').value.trim() || "...";
+                    previewBox.style.display = 'block';
+                    previewBox.innerHTML = `<strong>${deve}</strong> deve o valor total de <strong>R$ ${valor.toFixed(2).replace('.', ',')}</strong>`;
+                }
+            } else {
+                previewBox.style.display = 'none';
+            }
+        }
+
+        function salvarDespesa() {
+            const dataInput = document.getElementById('data').value;
+            const descricao = document.getElementById('descricao').value.trim();
+            const valor = parseFloat(document.getElementById('valor').value);
+            const pagador = document.getElementById('pagador').value.trim();
+            const divisao = document.getElementById('divisao').value;
+            const qtd = parseInt(document.getElementById('quantidade').value) || 1;
+            const quemDeve = document.getElementById('quem_deve').value.trim();
+
+            if (!dataInput || !descricao || isNaN(valor) || valor <= 0 || !pagador) {
+                alert("⚠️ Preencha todos os campos obrigatórios.");
+                return;
+            }
+
+            if (divisao === 'individual' && !quemDeve) {
+                alert("⚠️ Informe o nome de quem deve esta conta.");
+                return;
+            }
+
+            const novaConta = {
+                id: Date.now(),
+                data: dataInput,
+                descricao: descricao,
+                valor: valor,
+                pagador: pagador,
+                divisao: divisao,
+                quantidade: divisao === 'casal' ? qtd : 1,
+                quemDeve: divisao === 'individual' ? quemDeve : '',
+                pagosPorCasal: [],
+                historicoBaixas: []
+            };
+
+            despesas.push(novaConta);
+            localStorage.setItem('viagem_despesas_v5', JSON.stringify(despesas));
+
+            document.getElementById('descricao').value = '';
+            document.getElementById('valor').value = '';
+            document.getElementById('pagador').value = '';
+            document.getElementById('quem_deve').value = '';
+            document.getElementById('preview-calculo').style.display = 'none';
+            document.getElementById('data').valueAsDate = new Date();
+
+            alert("✅ Despesa salva com sucesso!");
+            renderizarResumoFixo();
+        }
+
+        function deletarDespesa(id) {
+            if (confirm("🚨 Deseja apagar permanentemente este registro?")) {
+                despesas = despesas.filter(d => d.id !== id);
+                localStorage.setItem('viagem_despesas_v5', JSON.stringify(despesas));
+                renderizarResumoFixo();
+                if (document.getElementById('section-abertos').classList.contains('active')) renderizarAbertos();
+                if (document.getElementById('section-feitos').classList.contains('active')) renderizarFeitos();
+            }
+        }
+
+        function confirmarPagamentoCasal(id, casal) {
+            despesas = despesas.map(d => {
+                if (d.id === id) {
+                    if (!d.pagosPorCasal.includes(casal)) {
+                        d.pagosPorCasal.push(casal);
+                        d.historicoBaixas.push({
+                            casal: casal,
+                            dataBaixa: new Date().toISOString().split('T')[0]
+                        });
+                    }
+                }
+                return d;
+            });
+            localStorage.setItem('viagem_despesas_v5', JSON.stringify(despesas));
+            renderizarAbertos();
+        }
+
+        function calcularSaldosLiquidos() {
+            let saldos = { "Thômas/Aline": 0, "Natanael/Dina": 0, "Kayo/Danielly": 0 };
+
+            despesas.forEach(d => {
+                let pCasal = obterCasal(d.pagador);
+                
+                if (d.divisao === 'casal') {
+                    let cota = d.valor / (d.quantidade || 3);
+                    casaisOficiais.forEach(c => {
+                        if (c !== pCasal) {
+                            if (!d.pagosPorCasal.includes(c)) {
+                                if (saldos[c] !== undefined) saldos[c] -= cota;
+                                if (saldos[pCasal] !== undefined) saldos[pCasal] += cota;
+                            }
+                        }
+                    });
+                } else if (d.divisao === 'individual') {
+                    let dCasal = obterCasal(d.quemDeve);
+                    if (!d.pagosPorCasal.includes(dCasal)) {
+                        if (saldos[dCasal] !== undefined) saldos[dCasal] -= d.valor;
+                        if (saldos[pCasal] !== undefined) saldos[pCasal] += d.valor;
+                    }
+                }
+            });
+            return saldos;
+        }
+
+        function renderizarResumoFixo() {
+            const corpo = document.getElementById('resumo-fixo-corpo');
+            const saldos = calcularSaldosLiquidos();
+            corpo.innerHTML = '';
+
+            casaisOficiais.forEach(c => {
+                let val = saldos[c];
+                let classe = "saldo-neutro";
+                let texto = "Tudo Quitado";
+
+                if (val > 0.01) {
+                    classe = "saldo-positivo";
+                    texto = `Recebe R$ ${val.toFixed(2).replace('.', ',')}`;
+                } else if (val < -0.01) {
+                    classe = "saldo-negativo";
+                    texto = `Deve R$ ${Math.abs(val).toFixed(2).replace('.', ',')}`;
+                }
+
+                corpo.innerHTML += `
+                    <div class="casal-card-resumo">
+                        <span class="casal-nome">🏡 Casal ${c}</span>
+                        <span class="${classe}">${texto}</span>
+                    </div>
+                `;
+            });
+        }
+
+        function formatarDataBR(dataStr) {
+            if (!dataStr) return "";
+            const partes = dataStr.split('-');
+            return `${partes[2]}/${partes[1]}/${partes[0]}`;
+        }
+
+        function renderizarAbertos() {
+            const filtro = document.getElementById('filtro-casal-aberto').value;
+            const container = document.getElementById('lista-abertos-container');
+            container.innerHTML = '';
+            
+            let totalFiltradoAcumulado = 0;
+
+            if (despesas.length === 0) {
+                container.innerHTML = '<div class="empty-state">Nenhum débito em aberto encontrado.</div>';
+                document.getElementById('total-aberto-box').innerText = "Total Pendente: R$ 0,00";
+                return;
+            }
+
+            let algumaDespesaExibida = false;
+
+            [...despesas].reverse().forEach(d => {
+                let pCasal = obterCasal(d.pagador);
+                let casaisPendentes = [];
+                let valorIndividualCota = 0;
+
+                if (d.divisao === 'casal') {
+                    valorIndividualCota = d.valor / d.quantidade;
+                    casaisOficiais.forEach(c => {
+                        if (c !== pCasal && !d.pagosPorCasal.includes(c)) {
+                            casaisPendentes.push(c);
+                        }
+                    });
+                } else {
+                    valorIndividualCota = d.valor;
+                    let dCasal = obterCasal(d.quemDeve);
+                    if (!d.pagosPorCasal.includes(dCasal)) {
+                        casaisPendentes.push(dCasal);
+                    }
+                }
+
+                if (casaisPendentes.length === 0) return;
+
+                let renderizarCard = false;
+                if (filtro === 'todos') {
+                    renderizarCard = true;
+                } else {
+                    if (casaisPendentes.includes(filtro)) {
+                        renderizarCard = true;
+                        totalFiltradoAcumulado += valorIndividualCota;
+                    }
+                }
+
+                if (renderizarCard) {
+                    algumaDespesaExibida = true;
+                    const card = document.createElement('div');
+                    card.className = 'card-despesa';
+                    
+                    let detalhesDivisao = '';
+                    let blocoBotoes = '';
+
+                    if (d.divisao === 'casal') {
+                        detalhesDivisao = `Cota por Casal: <strong>R$ ${valorIndividualCota.toFixed(2).replace('.', ',')}</strong>`;
+                        casaisPendentes.forEach(cp => {
+                            if (filtro === 'todos' || filtro === cp) {
+                                blocoBotoes += `<button class="btn-action-couple" onclick="confirmarPagamentoCasal(${d.id}, '${cp}')">Confirmar Baixa do Casal ${cp}</button>`;
+                            }
+                        });
+                    } else {
+                        detalhesDivisao = `Valor devido individualmente por: <strong>${d.quemDeve}</strong>`;
+                        let dCasal = obterCasal(d.quemDeve);
+                        if (filtro === 'todos' || filtro === dCasal) {
+                            blocoBotoes += `<button class="btn-action-couple" onclick="confirmarPagamentoCasal(${d.id}, '${dCasal}')">Confirmar Baixa de ${d.quemDeve}</button>`;
+                        }
+                    }
+
+                    card.innerHTML = `
+                        <button class="btn-delete" onclick="deletarDespesa(${d.id})">Apagar</button>
+                        <div class="card-header">
+                            <span>📅 ${formatarDataBR(d.data)}</span>
+                            <span>📌 ${d.divisao === 'casal' ? 'Por Casal' : 'Individual'}</span>
+                        </div>
+                        <div class="card-title">${d.descricao}</div>
+                        <div class="card-meta">
+                            Total Pago: R$ ${d.valor.toFixed(2).replace('.', ',')} | Por: <strong>${d.pagador}</strong>
+                        </div>
+                        <div class="card-division">
+                            ${detalhesDivisao}
+                        </div>
+                        <div class="actions-block">
+                            ${blocoBotoes}
+                        </div>
+                    `;
+                    container.appendChild(card);
+                }
+            });
+
+            if (!algumaDespesaExibida) {
+                container.innerHTML = '<div class="empty-state">Nenhuma pendência ativa para este filtro! 😊</div>';
+            }
+
+            if (filtro === 'todos') {
+                let somaPendenteGeral = 0;
+                despesas.forEach(d => {
+                    let pCasal = obterCasal(d.pagador);
+                    if (d.divisao === 'casal') {
+                        let cota = d.valor / d.quantidade;
+                        casaisOficiais.forEach(c => {
+                            if (c !== pCasal && !d.pagosPorCasal.includes(c)) somaPendenteGeral += cota;
+                        });
+                    } else {
+                        let dCasal = obterCasal(d.quemDeve);
+                        if (!d.pagosPorCasal.includes(dCasal)) somaPendenteGeral += d.valor;
+                    }
+                });
+                document.getElementById('total-aberto-box').innerText = `Total Geral em Aberto: R$ ${somaPendenteGeral.toFixed(2).replace('.', ',')}`;
+            } else {
+                document.getElementById('total-aberto-box').innerText = `Pendente para o Casal ${filtro}: R$ ${totalFiltradoAcumulado.toFixed(2).replace('.', ',')}`;
+            }
+        }
+
+        function renderizarFeitos() {
+            const fData = document.getElementById('filtro-data-feito').value;
+            const fPagador = document.getElementById('filtro-pagador-feito').value.toLowerCase().trim();
+            const fCasal = document.getElementById('filtro-casal-feito').value;
+            
+            const container = document.getElementById('lista-feitos-container');
+            container.innerHTML = '';
+
+            let possuiRegistros = false;
+
+            [...despesas].reverse().forEach(d => {
+                if (d.historicoBaixas.length === 0) return;
+                if (fData && d.data !== fData) return;
+                if (fPagador && !d.pagador.toLowerCase().includes(fPagador)) return;
+
+                let baixasParaExibir = d.historicoBaixas;
+                if (fCasal !== 'todos') {
+                    baixasParaExibir = d.historicoBaixas.filter(b => b.casal === fCasal);
+                }
+
+                if (baixasParaExibir.length === 0) return;
+
+                possuiRegistros = true;
+                const card = document.createElement('div');
+                card.className = 'card-despesa';
+                card.style.borderLeftColor = 'var(--success)';
+                
+                let htmlBaixas = '';
+                baixasParaExibir.forEach(b => {
+                    let vCota = d.divisao === 'casal' ? (d.valor / d.quantidade) : d.valor;
+                    htmlBaixas += `<div class="badge-pago">✓ Casal ${b.casal} liquidou R$ ${vCota.toFixed(2).replace('.', ',')} em ${formatarDataBR(b.dataBaixa)}</div><br>`;
+                });
+
+                card.innerHTML = `
+                    <button class="btn-delete" onclick="deletarDespesa(${d.id})">Apagar</button>
+                    <div class="card-header">
+                        <span>Gasto Original: ${formatarDataBR(d.data)}</span>
+                        <span>${d.divisao === 'casal' ? 'Por Casal' : 'Individual'}</span>
+                    </div>
+                    <div class="card-title">${d.descricao}</div>
+                    <div class="card-meta">
+                        Valor Total Original: R$ ${d.valor.toFixed(2).replace('.', ',')} | Pago por: <strong>${d.pagador}</strong>
+                    </div>
+                    <div style="margin-top: 8px;">
+                        ${htmlBaixas}
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+
+            if (!possuiRegistros) {
+                container.innerHTML = '<div class="empty-state">Nenhum histórico de baixa encontrado para este filtro.</div>';
+            }
+        }
+
+        function gerarResumoDia() {
+            const fData = document.getElementById('filtro-data-feito').value;
+            const outputBox = document.getElementById('report-output');
+            
+            if (!fData) {
+                alert("⚠️ Selecione uma data no filtro para extrair o resumo.");
+                return;
+            }
+
+            let gastosDoDia = despesas.filter(d => d.data === fData);
+
+            if (gastosDoDia.length === 0) {
+                outputBox.style.display = 'block';
+                outputBox.innerText = `📝 *RESUMO DO DIA - ${formatarDataBR(fData)}*
+
+Nenhuma despesa original lançada nesta data.`;
+                return;
+            }
+
+            let totalGeralDia = 0;
+            let reportText = `📝 *RESUMO DO DIA - ${formatarDataBR(fData)}*
+`;
+            reportText += `===================================
+
+`;
+
+            gastosDoDia.forEach((d, idx) => {
+                totalGeralDia += d.valor;
+                let modalidade = d.divisao === 'casal' ? `Por Casal (${d.quantidade}x)` : `Individual (Para: ${d.quemDeve})`;
+                
+                reportText += `${idx + 1}. *${d.descricao}*
+`;
+                reportText += `   • Valor Total: R$ ${d.valor.toFixed(2).replace('.', ',')}
+`;
+                reportText += `   • Original Pago por: ${d.pagador}
+`;
+                reportText += `   • Divisão: ${modalidade}
+`;
+                
+                let pCasal = obterCasal(d.pagador);
+                if (d.divisao === 'casal') {
+                    casaisOficiais.forEach(c => {
+                        if (c !== pCasal) {
+                            let statusCota = d.pagosPorCasal.includes(c) ? "✅ [PAGO]" : "⏳ [PENDENTE]";
+                            reportText += `     - Cota Casal ${c}: ${statusCota}
+`;
+                        }
+                    });
+                } else {
+                    let dCasal = obterCasal(d.quemDeve);
+                    let statusInd = d.pagosPorCasal.includes(dCasal) ? "✅ [PAGO]" : "⏳ [PENDENTE]";
+                    reportText += `     - Débito Individual: ${statusInd}
+`;
+                }
+                reportText += `
+`;
+            });
+
+            reportText += `===================================
+`;
+            reportText += `💰 *Total Movimentado no Dia:* R$ ${totalGeralDia.toFixed(2).replace('.', ',')}
+
+`;
+            reportText += `_Gerado via Painel de Controle de Viagem v5_`;
+
+            outputBox.style.display = 'block';
+            outputBox.innerText = reportText;
+            
+            // Rola suavemente até o final da tela para visualizar o texto gerado
+            outputBox.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        window.onload = function() {
+            renderizarResumoFixo();
+        };
+    </script>
+</body>
+</html>
